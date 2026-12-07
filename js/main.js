@@ -306,7 +306,11 @@ class WorldStrategyGame {
         const owned = all.filter(c => c.ownerId === this.playerCountryId);
         const area = owned.reduce((s, c) => s + (c.area || 100), 0);
 
-        document.getElementById('player-name').innerText = `${p.flag} ${p.name}`;
+        document.getElementById('player-name').innerText = (this.mmo?.role === "faction") ? `🏴 ${this.mmo.factionData.name}` : `${p.flag} ${p.name}`;
+   if (document.getElementById("faction-banner")) {
+       document.getElementById("faction-banner").style.display = (this.mmo?.role === "faction") ? "flex" : "none";
+       if (this.mmo?.factionData) document.getElementById("faction-status-text").innerText = `💰${this.mmo.factionData.money}M$ | 🥷${this.mmo.factionData.fighters} | 📊نفوذ:${this.mmo.factionData.influence}%`;
+   }
         document.getElementById('game-date').innerText = this.currentDate.toLocaleDateString('fa-IR');
         document.getElementById('stat-territory').innerText = `${owned.length}/${all.length}`;
         document.getElementById('stat-area').innerText = `${(area / 1000).toFixed(2)}M km²`;
