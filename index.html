@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>نبرد قدرت‌ها | بازی استراتژیک اقتصاد و ژئوپلیتیک</title>
+    <!-- کتابخانه نقشه تعاملی جهان (Leaflet) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+    <!-- پنجره انتخاب کشور در ابتدای بازی -->
+    <div id="start-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h1>🌍 اتاق فرماندهی استراتژیک</h1>
+            <p>کشور خود را برای مدیریت اقتصاد، منابع انرژی و قدرت نظامی انتخاب کنید:</p>
+            <div id="country-select-list" class="country-grid"></div>
+        </div>
+    </div>
+
+    <!-- رابط کاربری اصلی بازی -->
+    <div id="game-ui">
+        <!-- نوار وضعیت بالای صفحه -->
+        <header class="top-bar">
+            <div class="brand-status">
+                <span id="player-name">🇮🇷 ایران</span>
+                <span>📅 <span id="game-date">1404/10/11</span></span>
+                <button id="pause-btn" class="ctrl-btn" onclick="game.togglePause()">⏸️ توقف</button>
+            </div>
+
+            <div class="resources-strip">
+                <div class="res-badge">💰 خزانه: <span id="stat-money">0M$</span></div>
+                <div class="res-badge">⚖️ ثبات: <span id="stat-stability">75%</span></div>
+                <div class="res-badge">
+                    🏛️ مالیات: <span id="stat-tax">15%</span>
+                    <button class="ctrl-btn" style="padding:1px 5px" onclick="game.changeTax(0.02)">+</button>
+                    <button class="ctrl-btn" style="padding:1px 5px" onclick="game.changeTax(-0.02)">-</button>
+                </div>
+                <div class="res-badge">🛢️ نفت: <span id="res-oil">0</span></div>
+                <div class="res-badge">🔥 گاز: <span id="res-gas">0</span></div>
+                <div class="res-badge">⚡ برق: <span id="res-electricity">0</span></div>
+                <div class="res-badge">☢️ اورانیوم: <span id="res-uranium">0</span></div>
+                <div class="res-badge">🌾 غذا: <span id="res-food">0</span></div>
+            </div>
+        </header>
+
+        <!-- بخش نقشه و کارت اطلاعات کشور هدف -->
+        <main class="main-stage">
+            <div id="world-map"></div>
+
+            <aside class="target-card">
+                <h3 id="target-title">🇮🇷 ایران</h3>
+                <div class="target-row"><span>👥 جمعیت:</span><strong id="target-pop">-</strong></div>
+                <div class="target-row"><span>💰 خزانه:</span><strong id="target-money">-</strong></div>
+                <div class="target-row"><span>⚖️ ثبات داخلی:</span><strong id="target-stability">-</strong></div>
+                <div class="target-row"><span>🛡️ قدرت دفاعی:</span><strong id="target-def">-</strong></div>
+                <div class="target-row"><span>☢️ کلاهک هسته‌ای:</span><strong id="target-nukes">-</strong></div>
+
+                <div id="war-actions" class="war-btns" style="display: none;">
+                    <button class="btn-attack" onclick="game.attackTarget()">⚔️ حمله نظامی</button>
+                    <button class="btn-nuke" onclick="game.nukeTarget()">☢️ شلیک هسته‌ای</button>
+                </div>
+            </aside>
+        </main>
+
+        <!-- داشبورد مدیریت پایین صفحه -->
+        <section class="bottom-deck">
+            <!-- پنل ۱: بازار جهانی پویا -->
+            <div class="deck-panel">
+                <h4>📈 بازار جهانی (خرید/فروش ۱۰ واحد)</h4>
+                <div class="action-row">
+                    <span>🛢️ نفت (<b id="price-oil">75$</b>)</span>
+                    <div class="mini-btns">
+                        <button class="buy" onclick="game.trade('buy','oil',10)">خرید</button>
+                        <button class="sell" onclick="game.trade('sell','oil',10)">فروش</button>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <span>🔥 گاز (<b id="price-gas">45$</b>)</span>
+                    <div class="mini-btns">
+                        <button class="buy" onclick="game.trade('buy','gas',10)">خرید</button>
+                        <button class="sell" onclick="game.trade('sell','gas',10)">فروش</button>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <span>⚡ برق (<b id="price-electricity">30$</b>)</span>
+                    <div class="mini-btns">
+                        <button class="buy" onclick="game.trade('buy','electricity',10)">خرید</button>
+                        <button class="sell" onclick="game.trade('sell','electricity',10)">فروش</button>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <span>☢️ اورانیوم (<b id="price-uranium">500$</b>)</span>
+                    <div class="mini-btns">
+                        <button class="buy" onclick="game.trade('buy','uranium',5)">خرید ۵</button>
+                        <button class="sell" onclick="game.trade('sell','uranium',5)">فروش ۵</button>
+                    </div>
+                </div>
+                <div class="action-row">
+                    <span>🌾 غذا (<b id="price-food">20$</b>)</span>
+                    <div class="mini-btns">
+                        <button class="buy" onclick="game.trade('buy','food',10)">خرید</button>
+                        <button class="sell" onclick="game.trade('sell','food',10)">فروش</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- پنل ۲: ساخت زیرساخت‌های انرژی و اقتصاد -->
+            <div class="deck-panel">
+                <h4>🏗️ ساخت زیرساخت (+تولید روزانه)</h4>
+                <div class="action-row">
+                    <span>🛢️ پالایشگاه نفت (3000M$)</span>
+                    <div class="mini-btns"><button onclick="game.build('oilRefinery')">ساخت +15</button></div>
+                </div>
+                <div class="action-row">
+                    <span>🔥 میدان گازی (2500M$)</span>
+                    <div class="mini-btns"><button onclick="game.build('gasField')">ساخت +18</button></div>
+                </div>
+                <div class="action-row">
+                    <span>⚡ نیروگاه برق (2000M$)</span>
+                    <div class="mini-btns"><button onclick="game.build('powerPlant')">ساخت +20</button></div>
+                </div>
+                <div class="action-row">
+                    <span>☢️ سایت هسته‌ای (8000M$)</span>
+                    <div class="mini-btns"><button onclick="game.build('nuclearPlant')">ساخت +4</button></div>
+                </div>
+                <div class="action-row">
+                    <span>🌾 مجتمع کشاورزی (1500M$)</span>
+                    <div class="mini-btns"><button onclick="game.build('farmComplex')">ساخت +25</button></div>
+                </div>
+            </div>
+
+            <!-- پنل ۳: پادگان و نیروهای نظامی -->
+            <div class="deck-panel">
+                <h4>🪖 ارتش (قدرت تهاجمی: <span id="player-power">0</span>)</h4>
+                <div class="action-row">
+                    <span>🔫 پیاده‌نظام: <b id="unit-infantry">0</b></span>
+                    <div class="mini-btns"><button onclick="game.recruit('infantry', 10)">+۱۰ نیرو</button></div>
+                </div>
+                <div class="action-row">
+                    <span>🛡️ تانک زرهی: <b id="unit-tank">0</b></span>
+                    <div class="mini-btns"><button onclick="game.recruit('tank', 5)">+۵ تانک</button></div>
+                </div>
+                <div class="action-row">
+                    <span>✈️ جنگنده هوایی: <b id="unit-airforce">0</b></span>
+                    <div class="mini-btns"><button onclick="game.recruit('airforce', 2)">+۲ جنگنده</button></div>
+                </div>
+                <div class="action-row">
+                    <span>☢️ کلاهک هسته‌ای: <b id="unit-nuclear">0</b></span>
+                    <div class="mini-btns"><button onclick="game.recruit('nuclear', 1)">+۱ کلاهک</button></div>
+                </div>
+            </div>
+
+            <!-- پنل ۴: گزارش اطلاعات و اخبار جهان -->
+            <div class="deck-panel">
+                <h4>📡 گزارش اطلاعات و اخبار جهان</h4>
+                <div id="event-log"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- اسکریپت‌های بازی به ترتیب وابستگی -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/countries.js"></script>
+    <script src="js/economy.js"></script>
+    <script src="js/military.js"></script>
+    <script src="js/map.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
