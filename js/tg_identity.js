@@ -1,6 +1,6 @@
-// js/tg_identity.js - تشخیص قطعی آیدی عددی تلگرام و پارامتر دعوت
-window.getTelegramUserInfo = function() {
-    let id = null;
+// js/tg_identity.js - تولید و تشخیص قطعی آیدی عددی بازیکن (تلگرام یا کد عددی اختصاصی)
+window.getOrCreateNumericPlayerId = function() {
+    let tgId = null;
     let firstName = null;
     let username = null;
     let startParam = null;
@@ -8,7 +8,7 @@ window.getTelegramUserInfo = function() {
     try {
         const tg = window.Telegram?.WebApp;
         if (tg?.initDataUnsafe?.user?.id) {
-            id = String(tg.initDataUnsafe.user.id);
+            tgId = String(tg.initDataUnsafe.user.id);
             firstName = tg.initDataUnsafe.user.first_name || null;
             username = tg.initDataUnsafe.user.username || null;
         }
@@ -16,32 +16,23 @@ window.getTelegramUserInfo = function() {
             startParam = String(tg.initDataUnsafe.start_param);
         }
 
-        // استخراج از raw initData یا URL Hash (#tgWebAppData=...)
         const sources = [
             tg?.initData || "",
             window.location.hash.replace(/^#/, ""),
             window.location.search.replace(/^\?/, "")
         ];
-
         for (const src of sources) {
             if (!src) continue;
             const p = new URLSearchParams(src);
-            if (!startParam && p.get("tgWebAppStartParam")) {
-                startParam = p.get("tgWebAppStartParam");
-            }
-            if (!startParam && p.get("startapp")) {
-                startParam = p.get("startapp");
-            }
+            if (!startParam) startParam = p.get("tgWebAppStartParam") || p.get("startapp") || p.get("start");
             const rawData = p.get("tgWebAppData") || src;
             const inner = new URLSearchParams(rawData);
-            if (!startParam && inner.get("start_param")) {
-                startParam = inner.get("start_param");
-            }
+            if (!startParam) startParam = inner.get("start_param");
             const userJson = inner.get("user") || p.get("user");
-            if (!id && userJson) {
+            if (!tgId && userJson) {
                 const u = JSON.parse(decodeURIComponent(userJson));
                 if (u?.id) {
-                    id = String(u.id);
+                    tgId = String(u.id);
                     firstName = u.first_name || firstName;
                     username = u.username || username;
                 }
@@ -49,5 +40,21 @@ window.getTelegramUserInfo = function() {
         }
     } catch (e) {}
 
-    return { id, firstName, username, startParam };
+    // اگر آیدی تلگرام در دسترس نبود، یک آیدی عددی ۸ رقمی ثابت برای این بازیکن می‌سازیم (بدون کلمه guest)
+    let savedNumeric = localStorage.getItem("mmo_numeric_uid");
+    if (tgId) {
+        savedNumeric = tgId;
+        localStorage.setItem("mmo_numeric_uid", tgId);
+    } else if (!savedNumeric || !/^\d+$/.test(savedNumeric)) {
+        savedNumeric = String(Math.floor(10000000 + Math.random() * 89999999));
+        localStorage.setItem("mmo_numeric_uid", savedNumeric);
+    }
+
+    return {
+        numericId: savedNumeric,
+        isRealTelegramId: Boolean(tgId),
+        firstName,
+        username,
+        startParam
+    };
 };
