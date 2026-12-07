@@ -41,15 +41,7 @@ window.getOrCreateNumericPlayerId = function() {
     } catch (e) {}
 
     // اگر آیدی تلگرام در دسترس نبود، یک آیدی عددی ۸ رقمی ثابت برای این بازیکن می‌سازیم (بدون کلمه guest)
-    let savedNumeric = localStorage.getItem("mmo_numeric_uid");
-    if (tgId) {
-        savedNumeric = tgId;
-        localStorage.setItem("mmo_numeric_uid", tgId);
-    } else if (!savedNumeric || !/^\d+$/.test(savedNumeric)) {
-        savedNumeric = String(Math.floor(10000000 + Math.random() * 89999999));
-        localStorage.setItem("mmo_numeric_uid", savedNumeric);
-    }
-
+    let savedNumeric = window.getPermanentInviteId ? window.getPermanentInviteId() : localStorage.getItem("mmo_fixed_uid");
     return {
         numericId: savedNumeric,
         isRealTelegramId: Boolean(tgId),
