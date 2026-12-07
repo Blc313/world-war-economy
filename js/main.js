@@ -1,3 +1,4 @@
+/* __HOOKED_ALL_REAL_NEWS__ */
 class WorldStrategyGame {
     constructor() {
         this.countries = JSON.parse(JSON.stringify(COUNTRIES_DATA));

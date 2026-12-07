@@ -1,3 +1,4 @@
+/* __HOOKED_ALL_REAL_NEWS__ */
 
 function getTelegramNumericId() {
     try {
