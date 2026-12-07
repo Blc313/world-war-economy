@@ -1,8 +1,7 @@
 // js/referral_ui.js - بخش اختصاصی دعوت از دوستان در نوار اصلی بازی
 WorldStrategyGame.prototype.getMyReferralLink = function() {
-    const numId = (typeof getTelegramNumericId === "function" ? getTelegramNumericId() : null) 
-        || this.mmo?.numericId 
-        || (this.mmo?.userId ? this.mmo.userId.replace("tg_", "") : "guest");
+    const tgInfo = window.getTelegramUserInfo ? window.getTelegramUserInfo() : {};
+    const numId = tgInfo.id || this.mmo?.numericId || (this.mmo?.userId ? this.mmo.userId.replace("tg_", "") : "guest");
     return `https://t.me/Geo_warbot/play?startapp=ref_${numId}`;
 };
 

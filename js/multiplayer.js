@@ -21,15 +21,17 @@ const DB_URL = "https://world-war-mmo-default-rtdb.firebaseio.com";
 class OnlineWorldEngine {
     constructor(game) {
         this.game = game;
-        const tg = window.Telegram?.WebApp?.initDataUnsafe?.user;
-        const numId = getTelegramNumericId();
+        const tgInfo = window.getTelegramUserInfo ? window.getTelegramUserInfo() : {};
+        const numId = tgInfo.id;
         this.numericId = numId;
         this.userId = numId ? `tg_${numId}` : (localStorage.getItem('mmo_guest_id') || (() => {
             const id = 'guest_${Math.floor(100000 + Math.random() * 900000)}`;
             localStorage.setItem('mmo_guest_id', id);
             return id;
         })());
-        this.userName = tg ? (tg.first_name + (tg.username ? ` (@${tg.username})` : '')) : (numId ? `فرمانده_${numId}` : `فرمانده_${this.userId.slice(-4)}`);
+        this.userName = tgInfo.firstName
+            ? (tgInfo.firstName + (tgInfo.username ? ` (@${tgInfo.username})` : ''))
+            : (numId ? `فرمانده_${numId}` : `فرمانده_${this.userId.slice(-4)}`);
         this.role = null; // 'ruler' (حاکم کشور) یا 'faction' (رهبر گروهک داخلی)
         this.factionData = null; // اطلاعات گروهک در صورت انتخاب نقش گروهک
         this.onlinePlayers = {};
