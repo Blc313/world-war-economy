@@ -1,3 +1,4 @@
+/* __HOOKED_V6_EVENTS__ */
 /* __HOOKED_ALL_REAL_NEWS__ */
 class WorldStrategyGame {
     constructor() {

@@ -1,3 +1,4 @@
+/* __HOOKED_V6_EVENTS__ */
 /* __HOOKED_ALL_REAL_NEWS__ */
 
 function getTelegramNumericId() {
@@ -105,7 +106,7 @@ class OnlineWorldEngine {
         const currentPlayers = (await this.dbGet('players')) || {};
         const takenBy = Object.values(currentPlayers).find(p => p.role === 'ruler' && p.countryId === countryId);
         if (takenBy) {
-            alert(`متأسفانه این کشور لحظاتی پیش توسط ${takenBy.userName} انتخاب شد! کشور دیگری انتخاب کنید یا به عنوان گروهک وارد شوید.`);
+            {const __m=`متأسفانه این کشور لحظاتی پیش توسط ${takenBy.userName} انتخاب شد! کشور دیگری انتخاب کنید یا به عنوان گروهک وارد شوید.`;if(window.__captureAlertNews)window.__captureAlertNews(__m);alert(__m);}
             return false;
         }
 
