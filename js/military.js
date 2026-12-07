@@ -32,7 +32,7 @@ class MilitaryEngine {
         }
     }
 
-    recruitUnit(countryId, unitType, amount = 1) {
+    recruitUnit(countryId, unitType, amount = 1, queueArray = null) {
         const c = this.countries[countryId];
         const spec = GAME_CONFIG.militaryUnits[unitType];
         if (!spec || amount <= 0) return { success: false, message: "واحد نامعتبر." };
@@ -52,7 +52,7 @@ class MilitaryEngine {
             else c.resources[res] -= needed;
         }
 
-        c.military[unitType] += amount;
+        if (queueArray) { queueArray.push({ category: "unit", subType: unitType, title: `${amount} ${spec.name}`, amount: amount, daysLeft: spec.buildDays, totalDays: spec.buildDays }); return { success: true, message: `🪖 تولید ${amount} ${spec.name} در پادگان آغاز شد (آماده‌سازی: ${spec.buildDays} روز).` }; } c.military[unitType] += amount;
         return { success: true, message: `🪖 +${amount} ${spec.name} به ارتش اضافه شد.` };
     }
 
@@ -115,7 +115,7 @@ class MilitaryEngine {
             atkScore *= (1 + attacker.allies.length * 0.12);
         }
 
-        atkScore *= (0.75 + (attacker.stability / 100) * 0.25);
+        const droneBoost = 1 + ((window.game?.covertTech?.techLevels?.droneWarfare || 0) * 0.15); atkScore *= (0.75 + (attacker.stability / 100) * 0.25) * droneBoost;
         defScore *= (0.75 + (defender.stability / 100) * 0.25);
 
         return {
@@ -199,7 +199,7 @@ class MilitaryEngine {
             return { success: false, message: "کلاهک هسته‌ای ندارید!" };
         }
 
-        attacker.military.nuclear -= 1;
+        attacker.military.nuclear -= 1; const shieldLvl = (targetId === window.game?.playerCountryId) ? (window.game?.covertTech?.techLevels?.missileDefense || 0) : 0; if (shieldLvl > 0 && Math.random() < shieldLvl * 0.30) { return { success: true, message: `🛡️ سامانه پدافند موشکی شما کلاهک هسته‌ای ${attacker.name} را در آسمان منهدم کرد!` }; }
         target.population = Math.floor(target.population * 0.70);
         target.stability = Math.max(0, target.stability - 45);
         for (const res in target.production) {

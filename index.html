@@ -3,16 +3,25 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>نبرد قدرت‌ها | شبیه‌ساز جهانی</title>
+    <title>نبرد قدرت‌ها | شبیه‌ساز استراتژیک جهانی</title>
+    <!-- آماده برای اتصال مستقیم به مینی‌اپ تلگرام -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="css/style.css" />
+    <style>
+        .spd-btn { background: #1e293b; color: #94a3b8; border: 1px solid #334155; padding: 2px 6px; border-radius: 4px; font-size: 0.68rem; cursor: pointer; }
+        .spd-btn.active { background: #2563eb; color: #fff; border-color: #38bdf8; }
+        #tab-queue.active, #tab-tech.active { display: grid; grid-template-columns: repeat(2, 1fr); }
+        .covert-btns { display: flex; gap: 3px; margin-top: 4px; }
+        .covert-btns button { flex: 1; background: #334155; color: #e2e8f0; border: 1px solid #475569; padding: 4px 2px; border-radius: 4px; font-size: 0.63rem; cursor: pointer; }
+    </style>
 </head>
 <body>
 
     <div id="start-modal" class="modal-overlay">
         <div class="modal-box">
             <h1>🌍 اتاق فرماندهی استراتژیک</h1>
-            <p>کشور خود را انتخاب کنید (جهان زنده است و تمام کشورها در حال جنگ و اتحاد هستند):</p>
+            <p>کشور خود را انتخاب کنید (پیشرفت شما به صورت خودکار ذخیره می‌شود):</p>
             <div id="country-select-list" class="country-grid"></div>
         </div>
     </div>
@@ -22,16 +31,19 @@
             <div class="brand-row">
                 <div>
                     <span id="player-name">🇮🇷 ایران</span> |
-                    <span>📅 <span id="game-date">-</span></span>
+                    <span>📅 <span id="game-date">-</span> (<span id="day-countdown" style="color:#38bdf8">60s</span>)</span>
                 </div>
                 <div class="empire-stats">
-                    <span class="res-badge">🏴 قلمرو: <span id="stat-territory">1/177</span></span>
-                    <span class="res-badge">🗺️ وسعت: <span id="stat-area">1.6M km²</span></span>
-                    <button id="pause-btn" class="ctrl-btn" onclick="game.togglePause()">⏸️</button>
+                    <button id="spd-0" class="spd-btn" onclick="game.setSpeed(0)">⏸️</button>
+                    <button id="spd-1" class="spd-btn active" onclick="game.setSpeed(1)">▶️ ۱x</button>
+                    <button id="spd-3" class="spd-btn" onclick="game.setSpeed(3)">⏩ ۳x</button>
+                    <button class="spd-btn" style="background:#7f1d1d;color:#fecaca" onclick="game.resetGame()" title="شروع بازی جدید">🔄</button>
                 </div>
             </div>
 
             <div class="resources-strip">
+                <div class="res-badge">🏴 <span id="stat-territory">1/177</span></div>
+                <div class="res-badge">🗺️ <span id="stat-area">1.6M</span></div>
                 <div class="res-badge">💰 <span id="stat-money">0M$</span></div>
                 <div class="res-badge">⚖️ <span id="stat-stability">75%</span></div>
                 <div class="res-badge">
@@ -66,6 +78,12 @@
                     <button id="btn-ally" class="btn-ally" onclick="game.toggleAlliance()">🤝 اتحاد</button>
                     <button id="btn-sanction" class="btn-sanction" onclick="game.toggleSanction()">🚫 تحریم</button>
                 </div>
+                <!-- عملیات جنگ سرد و جاسوسی -->
+                <div id="covert-actions" class="covert-btns">
+                    <button onclick="game.runCovert('coup')" title="2500M$">🕵️ کودتا</button>
+                    <button onclick="game.runCovert('sabotage')" title="1800M$">💣 خرابکاری</button>
+                    <button onclick="game.runCovert('cyber')" title="1500M$">💻 سایبری</button>
+                </div>
             </aside>
         </main>
 
@@ -73,67 +91,90 @@
             <nav class="tab-nav">
                 <button id="btn-tab-military" class="tab-btn active" onclick="game.switchTab('military')">🪖 ارتش (<span id="player-power">0</span>)</button>
                 <button id="btn-tab-factories" class="tab-btn" onclick="game.switchTab('factories')">🏗️ کارخانه</button>
+                <button id="btn-tab-tech" class="tab-btn" onclick="game.switchTab('tech')">🔬 فناوری</button>
+                <button id="btn-tab-queue" class="tab-btn" onclick="game.switchTab('queue')">⏳ صف (<span id="queue-count">0</span>)</button>
                 <button id="btn-tab-market" class="tab-btn" onclick="game.switchTab('market')">📈 بازار</button>
-                <button id="btn-tab-news" class="tab-btn" onclick="game.switchTab('news')">📡 اخبار جهان</button>
+                <button id="btn-tab-news" class="tab-btn" onclick="game.switchTab('news')">📡 اخبار</button>
             </nav>
 
-            <!-- تب ۱: پادگان و نیروهای نظامی (هر ۶ نیرو یک‌جا بدون اسکرول) -->
+            <!-- تب ۱: پادگان و نیروهای نظامی -->
             <div id="tab-military" class="tab-content active">
                 <div class="action-card">
-                    <div><strong>🥷 چریک: <span id="unit-militia">0</span></strong><small>دفاع ارزان | 4M$، غذا</small></div>
+                    <div><strong>🥷 چریک: <span id="unit-militia">0</span></strong><small>زمان: ۱ روز | 4M$، غذا</small></div>
                     <div class="mini-btns"><button onclick="game.recruit('militia', 20)">+۲۰</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>🔫 پیاده‌نظام: <span id="unit-infantry">0</span></strong><small>ضد چریک ×2.5 | 12M$، فولاد</small></div>
+                    <div><strong>🔫 پیاده‌نظام: <span id="unit-infantry">0</span></strong><small>زمان: ۱ روز | 12M$، فولاد</small></div>
                     <div class="mini-btns"><button onclick="game.recruit('infantry', 10)">+۱۰</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>🚐 نفربر: <span id="unit-apc">0</span></strong><small>ضد پیاده ×2.0 | 35M$، نفت، فولاد</small></div>
+                    <div><strong>🚐 نفربر: <span id="unit-apc">0</span></strong><small>زمان: ۲ روز | 35M$، نفت، فولاد</small></div>
                     <div class="mini-btns"><button onclick="game.recruit('apc', 5)">+۵</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>🛡️ تانک: <span id="unit-tank">0</span></strong><small>ضد نفربر ×2.2 | 70M$، نفت، فولاد</small></div>
+                    <div><strong>🛡️ تانک: <span id="unit-tank">0</span></strong><small>زمان: ۲ روز | 70M$، نفت، فولاد</small></div>
                     <div class="mini-btns"><button onclick="game.recruit('tank', 5)">+۵</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>✈️ جنگنده: <span id="unit-airforce">0</span></strong><small>شکار تانک ×2.5 | 150M$، برق، فولاد</small></div>
+                    <div><strong>✈️ جنگنده: <span id="unit-airforce">0</span></strong><small>زمان: ۳ روز | 150M$، برق، فولاد</small></div>
                     <div class="mini-btns"><button onclick="game.recruit('airforce', 2)">+۲</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>☢️ هسته‌ای: <span id="unit-nuclear">0</span></strong><small>ویرانی کامل | 1200M$، 50 اورانیوم</small></div>
+                    <div><strong>☢️ هسته‌ای: <span id="unit-nuclear">0</span></strong><small>زمان: ۷ روز | 1200M$، 50 اورانیوم</small></div>
                     <div class="mini-btns"><button onclick="game.recruit('nuclear', 1)">+۱</button></div>
                 </div>
             </div>
 
-            <!-- تب ۲: کارخانه‌سازی و تولید -->
+            <!-- تب ۲: کارخانه‌سازی -->
             <div id="tab-factories" class="tab-content">
                 <div class="action-card">
-                    <div><strong>🌾 مجتمع غذاسازی</strong><small>+30 غذا/روز | 1500M$</small></div>
+                    <div><strong>🌾 مجتمع غذاسازی</strong><small>+30 غذا/روز (۲ روز) | 1500M$</small></div>
                     <div class="mini-btns"><button onclick="game.build('farmComplex')">ساخت</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>⚙️ کارخانه فولاد</strong><small>+22 فولاد/روز | 2200M$</small></div>
+                    <div><strong>⚙️ کارخانه فولاد</strong><small>+22 فولاد/روز (۳ روز) | 2200M$</small></div>
                     <div class="mini-btns"><button onclick="game.build('steelFactory')">ساخت</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>⚡ نیروگاه برق</strong><small>+25 برق/روز | 2000M$</small></div>
+                    <div><strong>⚡ نیروگاه برق</strong><small>+25 برق/روز (۲ روز) | 2000M$</small></div>
                     <div class="mini-btns"><button onclick="game.build('powerPlant')">ساخت</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>🛢️ پالایشگاه نفت</strong><small>+20 نفت/روز | 3000M$</small></div>
+                    <div><strong>🛢️ پالایشگاه نفت</strong><small>+20 نفت/روز (۳ روز) | 3000M$</small></div>
                     <div class="mini-btns"><button onclick="game.build('oilRefinery')">ساخت</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>🔥 میدان گازی</strong><small>+22 گاز/روز | 2500M$</small></div>
+                    <div><strong>🔥 میدان گازی</strong><small>+22 گاز/روز (۳ روز) | 2500M$</small></div>
                     <div class="mini-btns"><button onclick="game.build('gasField')">ساخت</button></div>
                 </div>
                 <div class="action-card">
-                    <div><strong>☢️ سایت هسته‌ای</strong><small>+6 اورانیوم/روز | 7500M$</small></div>
+                    <div><strong>☢️ سایت هسته‌ای</strong><small>+6 اورانیوم/روز (۶ روز) | 7500M$</small></div>
                     <div class="mini-btns"><button onclick="game.build('nuclearPlant')">ساخت</button></div>
                 </div>
             </div>
 
-            <!-- تب ۳: بازار جهانی -->
+            <!-- تب ۳: درخت فناوری و تحقیقات نظامی (R&D) -->
+            <div id="tab-tech" class="tab-content">
+                <div class="action-card">
+                    <div><strong>🛡️ پدافند ضداتمی (سطح <span id="tech-defense-lvl">0</span>/3)</strong><small>+۳۰٪ رهگیری موشک اتمی | 4500M$</small></div>
+                    <div class="mini-btns"><button onclick="game.upgradeTech('missileDefense')">ارتقا</button></div>
+                </div>
+                <div class="action-card">
+                    <div><strong>🛸 پهپادهای رزمی (سطح <span id="tech-drone-lvl">0</span>/4)</strong><small>+۱۵٪ قدرت حمله کل ارتش | 3500M$</small></div>
+                    <div class="mini-btns"><button onclick="game.upgradeTech('droneWarfare')">ارتقا</button></div>
+                </div>
+                <div class="action-card">
+                    <div><strong>⚛️ رآکتور همجوشی (سطح <span id="tech-fusion-lvl">0</span>/3)</strong><small>+۳۵ برق دائمی رایگان | 4000M$</small></div>
+                    <div class="mini-btns"><button onclick="game.upgradeTech('cleanFusion')">ارتقا</button></div>
+                </div>
+            </div>
+
+            <!-- تب ۴: صف ساخت‌وساز -->
+            <div id="tab-queue" class="tab-content">
+                <div id="build-queue-list" style="display:contents"></div>
+            </div>
+
+            <!-- تب ۵: بازار جهانی -->
             <div id="tab-market" class="tab-content">
                 <div class="action-card">
                     <div><strong>🛢️ نفت (<span id="price-oil">75$</span>)</strong></div>
@@ -161,7 +202,7 @@
                 </div>
             </div>
 
-            <!-- تب ۴: اخبار جهان -->
+            <!-- تب ۶: اخبار جهان -->
             <div id="tab-news" class="tab-content">
                 <div id="event-log"></div>
             </div>
@@ -173,6 +214,7 @@
     <script src="js/countries.js"></script>
     <script src="js/economy.js"></script>
     <script src="js/military.js"></script>
+    <script src="js/covert_tech.js"></script>
     <script src="js/map.js"></script>
     <script src="js/main.js"></script>
 </body>
