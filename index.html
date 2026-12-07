@@ -35,7 +35,7 @@
                     <span>📅 <span id="game-date">-</span> (<span id="day-countdown" style="color:#38bdf8">60s</span>)</span>
                 </div>
                 <div class="empire-stats">
-                    <span class="spd-btn active" title="زمان هماهنگ سرور">🌐 آنلاین</span>
+                    <button class="spd-btn active" style="background:#10b981;color:#022c22;font-weight:bold;border-color:#34d399;" onclick="game.openReferralModal()">🎁 دعوت</button>
                     <button id="spd-1" class="spd-btn active" onclick="game.setSpeed(1)">▶️ ۱x</button>
                     
                     <button class="spd-btn" style="background:#7f1d1d;color:#fecaca" onclick="game.resetGame()" title="شروع بازی جدید">🔄</button>
@@ -232,5 +232,6 @@
     <script src="js/main.js"></script>
     <script src="js/mmo_hook.js"></script>
     <script src="js/global_news_sync.js"></script>
+    <script src="js/referral_ui.js"></script>
 </body>
 </html>
