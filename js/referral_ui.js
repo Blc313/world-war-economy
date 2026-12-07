@@ -80,28 +80,18 @@ WorldStrategyGame.prototype.openReferralModal = function() {
 };
 
 
-function ensureTopInviteButton() {
-    if (document.getElementById("top-invite-btn")) return;
-    const onlineBadge = Array.from(document.querySelectorAll("span, button, div")).find(
-        el => el.children.length === 0 && el.textContent && el.textContent.includes("آنلاین")
-    );
-    const btn = document.createElement("button");
-    btn.id = "top-invite-btn";
-    btn.className = "spd-btn active";
-    btn.innerText = "🎁 دعوت از دوستان";
-    btn.style.cssText = "background:#059669;color:#fff;border:1px solid #34d399;border-radius:6px;font-weight:bold;font-size:0.75rem;padding:4px 9px;margin-right:6px;cursor:pointer;z-index:9999;";
-    btn.onclick = () => window.game && window.game.openReferralModal();
 
-    if (onlineBadge && onlineBadge.parentElement) {
-        onlineBadge.parentElement.insertBefore(btn, onlineBadge.nextSibling);
-    } else {
-        btn.style.position = "fixed";
-        btn.style.top = "44px";
-        btn.style.left = "10px";
-        document.body.appendChild(btn);
-    }
-}
+
 window.addEventListener("DOMContentLoaded", () => {
-    ensureTopInviteButton();
-    setTimeout(ensureTopInviteButton, 1000);
+    if (document.getElementById("btn-invite-friends")) return;
+    const newsBtn = document.getElementById("btn-tab-news") || Array.from(document.querySelectorAll("button")).find(b => b.textContent && b.textContent.includes("اخبار"));
+    if (newsBtn && newsBtn.parentElement) {
+        const btn = document.createElement("button");
+        btn.id = "btn-invite-friends";
+        btn.className = newsBtn.className || "tab-btn";
+        btn.innerText = "🎁 دعوت از دوستان";
+        btn.style.cssText = "background:#059669;color:#fff;font-weight:bold;border:1px solid #34d399;margin-right:4px;cursor:pointer;";
+        btn.onclick = () => window.game && window.game.openReferralModal();
+        newsBtn.parentElement.insertBefore(btn, newsBtn.nextSibling);
+    }
 });
