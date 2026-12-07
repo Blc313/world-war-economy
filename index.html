@@ -418,5 +418,140 @@
 })();
 
 </script>
+<script id="diplomacy-chat-v3">
+(function() {
+    var DB = "https://world-war-mmo-default-rtdb.firebaseio.com";
+    var timer = null;
+    var room = "global";
+
+    function myInfo() {
+        var uid = (typeof window.getStrictPermanentId === "function")
+            ? window.getStrictPermanentId()
+            : (localStorage.getItem("mmo_perm_id_v2") || "00000000");
+        var name = "فرمانده_" + uid.slice(-4);
+        var flag = "🌍";
+        try {
+            if (window.game && window.game.mmo) {
+                var m = window.game.mmo;
+                if (m.role === "ruler" && window.game.countries && window.game.countries[window.game.playerCountryId]) {
+                    var c = window.game.countries[window.game.playerCountryId];
+                    flag = c.flag || "🏳";
+                    name = c.name.split(" (")[0] + " (" + (m.userName || "حاکم") + ")";
+                } else if (m.userName) {
+                    name = m.userName;
+                }
+            }
+        } catch (e) {}
+        return { uid: uid, name: name, flag: flag };
+    }
+
+    window.openDiploV3 = async function() {
+        var me = myInfo();
+        var old = document.getElementById("diplo-box-v3");
+        if (old) old.remove();
+
+        var div = document.createElement("div");
+        div.id = "diplo-box-v3";
+        div.style.cssText = "position:fixed;inset:0;background:rgba(2,6,23,0.95);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:12px;";
+        div.innerHTML = '<div style="background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:14px;max-width:430px;width:100%;height:84vh;max-height:640px;display:flex;flex-direction:column;color:#fff;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:8px;margin-bottom:8px;">' +
+            '<div><strong style="color:#38bdf8;font-size:1rem;">💬 اتاق دیپلماسی حاکمان</strong><div style="font-size:0.72rem;color:#94a3b8;">آیدی شما: <strong style="color:#fbbf24;">' + me.uid + '</strong></div></div>' +
+            '<button type="button" onclick="window.closeDiploV3()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-weight:bold;cursor:pointer;">✕</button></div>' +
+            '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+            '<button type="button" id="d-tab-pub" onclick="window.setDiploTabV3(\'global\')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #38bdf8;background:#0284c7;color:#fff;font-weight:bold;font-size:0.8rem;cursor:pointer;">🌐 چت عمومی جهان</button>' +
+            '<button type="button" id="d-tab-prv" onclick="window.setDiploTabV3(\'private\')" style="flex:1;padding:8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:bold;font-size:0.8rem;cursor:pointer;">🔒 چي �حرمانه (با آیدی)</button></div>' +
+            '<div id="d-prv-panel" style="display:none;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:8px;margin-bottom:8px;">' +
+            '<div style="font-size:0.74rem;color:#cbd5e1;margin-bottom:5px;">آیدی دعوت شخص مورد نظر را وارد کنید ته فقط با او گفتگو کنید</div>' +
+            '<div style="display:flex;gap:6px;"><input id="d-target-id" type="number" inputmode="numeric" placeholder="مثلا: 59284107" style="flex:1;background:#0f172a;border:1px solid #475569;border-radius:6px;padding:7px;color:#fff;font-size:0.85rem;" />' +
+            '<button type="button" onclick="window.openPrivateRoomV3()" style="background:#10b981;color:#022c22;font-weight:bold;border:none;border-radius:6px;padding:0 14px;cursor:pointer;">بروع چت</button></div></div>' +
+            '<div id="d-status-bar" style="background:#020617;border:1px solid #1e293b;border-radius:6px;padding:5px;font-size:0.74rem;color:#38bdf8;margin-bottom:6px;text-align:center;">🌐 hch چت عمومی کل جهان (قابل مыاهده برای همه بازیکنان)</div>' +
+            '<div id="d-feed" style="flex:1;overflow-y:auto;background:#020617;border:1px solid #1e293b;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;margin-bottom:8px;"><div style="text-align:center;color:#64748b;font-size:0.8rem;margin-top:20px;">در حال بارگ...</div></div>' +
+            '<div style="display:flex;gap:6px;"><input id="d-input" type="text" maxlength="250" placeholder="پیام خود را بنویسید..." style="flex:1;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:9px;color:#fff;font-size:0.85rem;" />' +
+            '<button id="d-send" type="button" onclick="window.sendDiploV3()" style="background:#0284c7;color:#fff;font-weight:bold;border:none;border-radius:8px;padding:0 16px;cursor:pointer;">ارسال</button></div></div>';
+        document.body.appendChild(div);
+        room = "global";
+        await window.loadDiploV3();
+        if (timer) clearInterval(timer);
+        timer = setInterval(window.loadDiploV3, 3500);
+    };
+
+    window.closeDiploV3 = function() {
+        if (timer) clearInterval(timer);
+        timer = null;
+        var el = document.getElementById("diplo-box-v3");
+        if (el) el.remove();
+    };
+
+    window.setDiploTabV3 = function(mode) {
+        var pub = document.getElementById("d-tab-pub");
+        var prv = document.getElementById("d-tab-prv");
+        var pnl = document.getElementById("d-prv-panel");
+        var bar = document.getElementById("d-status-bar");
+        if (mode === "global") {
+            room = "global";
+            pub.style.background = "#0284c7"; pub.style.color = "#fff";
+            prv.style.background = "#1e293b"; prv.style.color = "#cbd5e1";
+            pnl.style.display = "none";
+            bar.innerText = "🌐 چت عمومی کل جهان (قابل مыاهده برای همه بازیکنان)";
+            bar.style.color = "#38bdf8";
+            window.loadDiploV3();
+        } else {
+            prv.style.background = "#059669"; prv.style.color = "#fff";
+            pub.style.background = "#1e293b"; pub.style.color = "#cbd5e1";
+            pnl.style.display = "block";
+            if (room === "global") {
+                bar.innerText = "🔒 آیدی دعوت مخاطب را وارد کنید و دکم؇ «شروع چت» را بزنید";
+                bar.style.color = "#fbbf24";
+                document.getElementById("d-feed").innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:0.8rem;margin-top:30px;">گفتگوی محرمانه فقط بین شما و صاحب آیدی دعوت نمایش داده می‌شود.</div>';
+            }
+        }
+    };
+
+    window.openPrivateRoomV3 = function() {
+        var me = myInfo();
+        var val = String(document.getElementById("d-target-id").value || "").trim();
+        if (!val || !/^[0-9]+$/.test(val)) return alert("❌ لطفاً آیدی دعوت عددی معتتر وارد کنید.");
+        if (val === me.uid) return alert("⛔ نمی‌توانید با ⋌دی خودتان چي کنید!");
+        room = val;
+        var bar = document.getElementById("d-status-bar");
+        bar.innerText = "🔒 hch محرمانه اختصاصی با آیدی: " + val;
+        bar.style.color = "#34d399";
+        window.loadDiploV3();
+    };
+
+    window.loadDiploV3 = async function() {
+        var feed = document.getElementById("d-feed");
+        if (!feed) return;
+        var me = myInfo();
+        if (room !== "global" && !/^[0-9]+$/.test(room)) return;
+        var path = (room === "global")
+            ? "diplo_chat/global"
+            : "diplo_chat/private/" + [me.uid, room].sort().join("_");
+        try {
+            var res = await fetch(DB + "/" + path + ".json");
+            var data = await res.json();
+            if (!data) {
+                feed.innerHTML = '<div style="text-align:center;color:#64748b;font-size:0.8rem;margin-top:25px;">هنوز پیامی ارسال نشده است.</div>';
+                return;
+            }
+            var msgs = Object.values(data).sort(function(a, b) { return a.ts - b.ts; }).slice(-50);
+            feed.innerHTML = msgs.map(function(m) {
+                var mine = String(m.senderId) === me.uid;
+                var t = new Date(m.ts).toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit" });
+                return '<div style="align-self:' + (mine ? 'flex-start' : 'flex-end') + ';max-width:85%;background:' + (mine ? '#1e3a5f' : '#1e293b') + ';border:1px solid ' + (mine ? '#38bdf8' : '#334155') + ';border-radius:10px;padding:7px 10px;">' +
+                    '<div style="display:flex;justify-content:space-between;gap:8px;font-size:0.68rem;color:' + (mine ? '#7dd3fc' : '#fbbf24') + ';margin-bottom:3px;"><strong>' + (m.flag || '🌍') + ' ' + m.senderName + ' (' + m.senderId + ')</strong><span style="color:#64748b;">' + t + '</span></div>' +
+                    '<div style="font-size:0.82rem;line-height:1.5;color:#f1f5f9;word-break:break-word;">' + m.text + '</div></div>';
+            }).join("");
+            feed.scrollTop = feed.scrollHeight;
+        } catch (e) {}
+    };
+
+    window.sendDiploV3 = async function() {
+        var inp = document.getElementById("d-input");
+        var btn = document.getElementById("d-send");
+        var text = String(inp ? inp.value : "").trim().replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        if (!text) return;
+        var me = myInfo();
+        if (room !== "global" && !/^[0-9]+$/.test(room)) return alert("❌��b�b�b�f#b��b�n3b�n0�b�b�f#b��fb�b�b�b��b�b��f#b�b�b��j�fn3b�����(��������مȁ��Ѡ��ɽ�����􀉝�������(��������������������}���н�������(������������耉�����}���н�ɥمє�����m���ե���ɽ��t�ͽ�Р��������|���(��������مȁ�����є���ܠ�����|����5�Ѡ�����ȡ5�Ѡ�Ʌ��������������(������������م�Ք�􀈈�(���������Ѹ���ͅ��������Ք�(������������(�������������݅�Ё��э�������������Ѡ�����������������ͽ�����(������������������ѡ��耉AUP��(������������������������쀉��ѕ�еQ����耉�������ѥ����ͽ�����(���������������������)M=8���ɥ�������쁥�聥���͕����%�聵��ե���͕����9���聵������������聵��������ѕ���ѕ�а�����є���ܠ����(���������������(�������������݅�Ёݥ���ܹ��������X̠��(��������􁍅э�������(����������������Р��v0�b�f#b��b�băb�b�b�b�f�f�n3b�f����(��������􁙥������(�������������Ѹ���ͅ�����􁙅�͔�(���������(������)�����(�͍ɥ���
 </body>
 </html>
