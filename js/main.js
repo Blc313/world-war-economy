@@ -102,7 +102,7 @@ class WorldStrategyGame {
         this.map.selectedCountryId = countryId;
         setTimeout(() => { this.map.refreshStyles(); }, 150);
         this.logEvent(`فرماندهی ${this.countries[countryId].flag} ${this.countries[countryId].name} آغاز شد.`, 'diplomacy');
-        this.saveGame();
+        this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId);
         this.updateUI();
         this.startClock();
     }
@@ -133,7 +133,7 @@ class WorldStrategyGame {
         this.processBuildQueue();
         this.checkEconomicNews();
         this.processGlobalAI();
-        this.saveGame();
+        this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId);
         this.updateUI();
     }
 
@@ -230,46 +230,46 @@ class WorldStrategyGame {
     changeTax(d) {
         const p = this.countries[this.playerCountryId];
         p.taxRate = Math.max(0.05, Math.min(0.50, Number((p.taxRate + d).toFixed(2))));
-        this.saveGame(); this.updateUI();
+        this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     trade(act, res, amt) {
         const r = act === 'buy' ? this.economy.buyResource(this.playerCountryId, res, amt) : this.economy.sellResource(this.playerCountryId, res, amt);
-        this.logEvent(r.message, 'economy'); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, 'economy'); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     build(type) {
         const r = this.economy.startInfrastructureProject(this.playerCountryId, type, this.buildQueue);
-        this.logEvent(r.message, 'economy'); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, 'economy'); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     recruit(u, amt) {
         const r = this.military.recruitUnit(this.playerCountryId, u, amt, this.buildQueue);
-        this.logEvent(r.message, u === 'nuclear' ? 'nuke' : 'war'); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, u === 'nuclear' ? 'nuke' : 'war'); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     attackTarget() {
         if (!this.inspectedCountryId || this.inspectedCountryId === this.playerCountryId) return;
         const r = this.military.attackCountry(this.playerCountryId, this.inspectedCountryId);
-        this.logEvent(r.message, 'war'); this.map.refreshStyles(); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, 'war'); this.map.refreshStyles(); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     nukeTarget() {
         if (!this.inspectedCountryId || this.inspectedCountryId === this.playerCountryId) return;
         const r = this.military.launchNuclearStrike(this.playerCountryId, this.inspectedCountryId);
-        this.logEvent(r.message, 'nuke'); this.map.refreshStyles(); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, 'nuke'); this.map.refreshStyles(); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     toggleAlliance() {
         if (!this.inspectedCountryId || this.inspectedCountryId === this.playerCountryId) return;
         const r = this.military.toggleAlliance(this.playerCountryId, this.inspectedCountryId);
-        this.logEvent(r.message, 'diplomacy'); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, 'diplomacy'); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     toggleSanction() {
         if (!this.inspectedCountryId || this.inspectedCountryId === this.playerCountryId) return;
         const r = this.military.toggleSanction(this.playerCountryId, this.inspectedCountryId);
-        this.logEvent(r.message, 'diplomacy'); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, 'diplomacy'); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     runCovert(op) {
@@ -277,12 +277,12 @@ class WorldStrategyGame {
         const r = this.covertTech.executeCovertOp(this.playerCountryId, this.inspectedCountryId, op);
         this.logEvent(r.message, op === 'coup' ? 'diplomacy' : 'war');
         if (r.coupSuccess) this.map.refreshStyles();
-        this.saveGame(); this.updateUI();
+        this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     upgradeTech(key) {
         const r = this.covertTech.researchTech(this.playerCountryId, key);
-        this.logEvent(r.message, 'economy'); this.saveGame(); this.updateUI();
+        this.logEvent(r.message, 'economy'); this.saveGame(); if (this.mmo && this.mmo.role === "ruler") this.mmo.pushCountryState(this.playerCountryId); this.updateUI();
     }
 
     logEvent(msg, category = 'info') {

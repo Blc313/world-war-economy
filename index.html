@@ -22,7 +22,8 @@
         <div class="modal-box">
             <h1>🌍 اتاق فرماندهی استراتژیک</h1>
             <p>کشور خود را انتخاب کنید (پیشرفت شما به صورت خودکار ذخیره می‌شود):</p>
-            <div id="country-select-list" class="country-grid"></div>
+            <input type="text" id="country-search" placeholder="🔍 جستجو در بین ۱۷۷ کشور جهان..." oninput="game.renderMMOCountrySelection(this.value)" style="width:100%;padding:8px;margin-bottom:8px;border-radius:6px;border:1px solid #334155;background:#0f172a;color:#fff" />
+            <div id="country-select-list" class="country-grid" style="max-height:55vh;overflow-y:auto"></div>
         </div>
     </div>
 
@@ -96,6 +97,17 @@
                 <button id="btn-tab-market" class="tab-btn" onclick="game.switchTab('market')">📈 بازار</button>
                 <button id="btn-tab-news" class="tab-btn" onclick="game.switchTab('news')">📡 اخبار</button>
             </nav>
+
+            <!-- نوار ویژه گروهک‌ها در صورت ورود به عنوان گروهک داخلی -->
+            <div id="faction-banner" style="display:none;background:#451a03;border-bottom:1px solid #f59e0b;padding:5px 8px;font-size:0.72rem;align-items:center;justify-content:space-between;gap:4px;">
+                <span id="faction-status-text">🏴 گروهک داخلی</span>
+                <div class="mini-btns">
+                    <button onclick="game.runFactionOp('recruit_fighters')">+چریک</button>
+                    <button onclick="game.runFactionOp('build_smuggling')">+سلاح</button>
+                    <button class="buy" onclick="game.runFactionOp('ally_ruler')">ائتلاف</button>
+                    <button class="sell" onclick="game.runFactionOp('coup_takeover')">🔥 کودتا</button>
+                </div>
+            </div>
 
             <!-- تب ۱: پادگان و نیروهای نظامی -->
             <div id="tab-military" class="tab-content active">
@@ -216,6 +228,8 @@
     <script src="js/military.js"></script>
     <script src="js/covert_tech.js"></script>
     <script src="js/map.js"></script>
+    <script src="js/multiplayer.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/mmo_hook.js"></script>
 </body>
 </html>
