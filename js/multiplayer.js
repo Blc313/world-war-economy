@@ -1,3 +1,19 @@
+
+function getTelegramNumericId() {
+    try {
+        const tg = window.Telegram?.WebApp;
+        if (tg?.initDataUnsafe?.user?.id) return String(tg.initDataUnsafe.user.id);
+        if (tg?.initData) {
+            const params = new URLSearchParams(tg.initData);
+            const userStr = params.get("user");
+            if (userStr) {
+                const u = JSON.parse(userStr);
+                if (u?.id) return String(u.id);
+            }
+        }
+    } catch (e) {}
+    return null;
+}
 // js/multiplayer.js - موتور دنیای مشترک آنلاین (MMO) با ۱۷۷ کشور و سیستم گروهک‌های داخلی
 
 const DB_URL = "https://world-war-mmo-default-rtdb.firebaseio.com";
@@ -6,12 +22,14 @@ class OnlineWorldEngine {
     constructor(game) {
         this.game = game;
         const tg = window.Telegram?.WebApp?.initDataUnsafe?.user;
-        this.userId = tg ? `tg_${tg.id}` : (localStorage.getItem('mmo_guest_id') || (() => {
-            const id = 'guest_' + Math.floor(100000 + Math.random() * 900000);
+        const numId = getTelegramNumericId();
+        this.numericId = numId;
+        this.userId = numId ? `tg_${numId}` : (localStorage.getItem('mmo_guest_id') || (() => {
+            const id = 'guest_${Math.floor(100000 + Math.random() * 900000)}`;
             localStorage.setItem('mmo_guest_id', id);
             return id;
         })());
-        this.userName = tg ? (tg.first_name + (tg.username ? ` (@${tg.username})` : '')) : `فرمانده_${this.userId.slice(-4)}`;
+        this.userName = tg ? (tg.first_name + (tg.username ? ` (@${tg.username})` : '')) : (numId ? `فرمانده_${numId}` : `فرمانده_${this.userId.slice(-4)}`);
         this.role = null; // 'ruler' (حاکم کشور) یا 'faction' (رهبر گروهک داخلی)
         this.factionData = null; // اطلاعات گروهک در صورت انتخاب نقش گروهک
         this.onlinePlayers = {};
