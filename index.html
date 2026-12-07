@@ -35,9 +35,9 @@
                     <span>📅 <span id="game-date">-</span> (<span id="day-countdown" style="color:#38bdf8">60s</span>)</span>
                 </div>
                 <div class="empire-stats">
-                    <button id="spd-0" class="spd-btn" onclick="game.setSpeed(0)">⏸️</button>
+                    <span class="spd-btn active" title="زمان هماهنگ سرور">🌐 آنلاین</span>
                     <button id="spd-1" class="spd-btn active" onclick="game.setSpeed(1)">▶️ ۱x</button>
-                    <button id="spd-3" class="spd-btn" onclick="game.setSpeed(3)">⏩ ۳x</button>
+                    
                     <button class="spd-btn" style="background:#7f1d1d;color:#fecaca" onclick="game.resetGame()" title="شروع بازی جدید">🔄</button>
                 </div>
             </div>
@@ -231,5 +231,6 @@
     <script src="js/multiplayer.js"></script>
     <script src="js/main.js"></script>
     <script src="js/mmo_hook.js"></script>
+    <script src="js/global_news_sync.js"></script>
 </body>
 </html>

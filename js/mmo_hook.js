@@ -144,3 +144,19 @@ WorldStrategyGame.prototype.renderSocialTab = function() {
         ${rowsHtml}
     `;
 };
+
+
+const _origLogEvent = WorldStrategyGame.prototype.logEvent;
+WorldStrategyGame.prototype.logEvent = function(msg, category = "info") {
+    _origLogEvent.call(this, msg, category);
+    // ارسال رویدادهای مهم (جنگ، اتمی، اتحاد، کودتا) به فید زنده کل سرور
+    if (this.mmo && (category === "war" || category === "nuke" || category === "diplomacy")) {
+        this.mmo.broadcastGlobalNews(msg, category);
+    }
+};
+
+const _origStartClock = WorldStrategyGame.prototype.startClock;
+WorldStrategyGame.prototype.startClock = function() {
+    this.syncGlobalServerClock();
+    _origStartClock.call(this);
+};

@@ -192,7 +192,7 @@ class OnlineWorldEngine {
                     this.game.map.refreshStyles();
                 }
             }
-            this.game.updateUI();
+            this.game.syncGlobalServerClock(); await this.fetchGlobalNews(); this.game.updateUI();
         }, 5000);
     }
 
