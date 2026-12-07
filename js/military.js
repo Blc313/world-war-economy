@@ -1,4 +1,4 @@
-// js/military.js - موتور نبرد تاکتیکی (برتری رده‌های نظامی)، دیپلماسی اتحاد و تحریم
+// js/military.js - موتور نبرد تاکتیکی، فتح واقعی قلمرو و اتحاد/تحریم
 
 class MilitaryEngine {
     constructor(countries) {
@@ -35,14 +35,14 @@ class MilitaryEngine {
     recruitUnit(countryId, unitType, amount = 1) {
         const c = this.countries[countryId];
         const spec = GAME_CONFIG.militaryUnits[unitType];
-        if (!spec || amount <= 0) return { success: false, message: "واحد نظامی نامعتبر است." };
+        if (!spec || amount <= 0) return { success: false, message: "واحد نامعتبر." };
 
         for (const res in spec.cost) {
             const needed = spec.cost[res] * amount;
             if (res === 'money') {
-                if (c.money < needed) return { success: false, message: `بودجه کافی نیست! (نیاز به ${needed}M$)` };
+                if (c.money < needed) return { success: false, message: `بودجه کافی نیست! (${needed}M$)` };
             } else {
-                if (c.resources[res] < needed) return { success: false, message: `منبع ${res} کافی نیست! (نیاز به ${needed})` };
+                if (c.resources[res] < needed) return { success: false, message: `منبع ${res} کافی نیست! (${needed})` };
             }
         }
 
@@ -53,10 +53,9 @@ class MilitaryEngine {
         }
 
         c.military[unitType] += amount;
-        return { success: true, message: `🪖 ${amount} واحد ${spec.name} به ارتش اضافه شد.` };
+        return { success: true, message: `🪖 +${amount} ${spec.name} به ارتش اضافه شد.` };
     }
 
-    // محاسبه قدرت پایه (بدون ضریب تاکتیکی)
     calculateBasePower(countryId, mode = 'attack') {
         const c = this.countries[countryId];
         let total = 0;
@@ -67,7 +66,6 @@ class MilitaryEngine {
         return Math.round(total * morale);
     }
 
-    // محاسبه قدرت تاکتیکی در نبرد رو در رو (برتری جنگنده بر تانک، تانک بر نفربر و...)
     calculateTacticalCombat(attacker, defender) {
         let atkScore = 0;
         let defScore = 0;
@@ -75,7 +73,6 @@ class MilitaryEngine {
 
         const units = ['militia', 'infantry', 'apc', 'tank', 'airforce'];
 
-        // محاسبه امتیاز حمله با در نظر گرفتن شکار رده مقابل
         for (const u of units) {
             const spec = GAME_CONFIG.militaryUnits[u];
             const myCount = attacker.military[u] || 0;
@@ -86,14 +83,13 @@ class MilitaryEngine {
                 const effectiveRatio = Math.min(1, targetCount / (myCount + 1));
                 const bonus = unitPower * (spec.bonusMultiplier - 1) * effectiveRatio;
                 unitPower += bonus;
-                if (bonus > 200) {
-                    tacticalNotes.push(`${spec.name}‌های شما ${GAME_CONFIG.militaryUnits[spec.counters].name}‌های دشمن را در هم کوبیدند!`);
+                if (bonus > 150) {
+                    tacticalNotes.push(`${spec.name}‌های ${attacker.name}، ${GAME_CONFIG.militaryUnits[spec.counters].name}‌های ${defender.name} را نابود کردند!`);
                 }
             }
             atkScore += unitPower;
         }
 
-        // محاسبه امتیاز دفاع (با احتساب کمک متحدان مدافع)
         for (const u of units) {
             const spec = GAME_CONFIG.militaryUnits[u];
             const defCount = defender.military[u] || 0;
@@ -104,20 +100,17 @@ class MilitaryEngine {
                 const effectiveRatio = Math.min(1, targetCount / (defCount + 1));
                 const bonus = unitPower * (spec.bonusMultiplier - 1) * effectiveRatio;
                 unitPower += bonus;
-                if (bonus > 200) {
-                    tacticalNotes.push(`${spec.name}‌های دشمن جلوی پیشروی ${GAME_CONFIG.militaryUnits[spec.counters].name}‌های شما را گرفتند!`);
+                if (bonus > 150) {
+                    tacticalNotes.push(`${spec.name}‌های ${defender.name} خطوط دفاعی را حفظ کردند!`);
                 }
             }
             defScore += unitPower;
         }
 
-        // کمک نظامی متحدان مدافع (هر متحد 15% به دفاع اضافه می‌کند)
         if (defender.allies.length > 0) {
             defScore *= (1 + defender.allies.length * 0.15);
-            tacticalNotes.push(`متحدان ${defender.name} نیروی کمکی فرستادند!`);
+            tacticalNotes.push(`متحدان ${defender.name} وارد دفاع شدند!`);
         }
-
-        // کمک نظامی متحدان مهاجم
         if (attacker.allies.length > 0) {
             atkScore *= (1 + attacker.allies.length * 0.12);
         }
@@ -128,7 +121,7 @@ class MilitaryEngine {
         return {
             atkScore: Math.round(atkScore),
             defScore: Math.round(defScore),
-            reason: tacticalNotes.length > 0 ? tacticalNotes[0] : "نبرد فرسایشی کلاسیک بین دو ارتش."
+            reason: tacticalNotes.length > 0 ? tacticalNotes[0] : "نبرد کلاسیک بین دو ارتش."
         };
     }
 
@@ -138,81 +131,89 @@ class MilitaryEngine {
         const defender = this.countries[defenderId];
 
         if (attacker.allies.includes(defenderId)) {
-            return { success: false, message: `شما با ${defender.name} پیمان اتحاد دارید! ابتدا اتحاد را لغو کنید.` };
+            return { success: false, message: `با ${defender.name} پیمان اتحاد دارید!` };
+        }
+        if (defender.ownerId === attackerId) {
+            return { success: false, message: `این سرزمین هم‌اکنون تحت کنترل شماست!` };
         }
 
         const combat = this.calculateTacticalCombat(attacker, defender);
-        if (combat.atkScore <= 0) return { success: false, message: "شما هیچ نیروی نظامی ندارید!" };
+        if (combat.atkScore <= 0) return { success: false, message: "شما نیروی نظامی ندارید!" };
 
         if (combat.atkScore > combat.defScore) {
-            const lossAtk = Math.min(0.35, (combat.defScore / combat.atkScore) * 0.28);
-            const lossDef = Math.min(0.75, 0.40 + (combat.atkScore / (combat.defScore + 1)) * 0.15);
+            const lossAtk = Math.min(0.30, (combat.defScore / combat.atkScore) * 0.25);
+            const lossDef = Math.min(0.80, 0.45 + (combat.atkScore / (combat.defScore + 1)) * 0.15);
 
             this.applyCasualties(attacker, lossAtk);
             this.applyCasualties(defender, lossDef);
 
-            const lootMoney = Math.round(defender.money * 0.30);
+            const lootMoney = Math.round(defender.money * 0.35);
             defender.money -= lootMoney;
             attacker.money += lootMoney;
 
+            // الحاق ۳۰٪ از تولید روزانه منابع کشور فتح‌شده به امپراتوری مهاجم
             for (const res in defender.resources) {
-                const lootRes = Math.round(defender.resources[res] * 0.25);
+                const lootRes = Math.round(defender.resources[res] * 0.30);
                 defender.resources[res] -= lootRes;
                 attacker.resources[res] += lootRes;
+
+                const prodGain = Math.max(1, Math.round(defender.production[res] * 0.30));
+                attacker.production[res] += prodGain;
             }
 
-            defender.stability = Math.max(0, defender.stability - 15);
-            attacker.stability = Math.min(100, attacker.stability + 5);
+            // تغییر مالکیت روی نقشه
+            defender.ownerId = attackerId;
             defender.color = attacker.color;
             defender.flag = attacker.flag;
-            if (!defender.name.includes("تحت کنترل")) {
-                defender.name = `${defender.name} (تحت کنترل ${attacker.name})`;
-            }
+            const cleanName = defender.name.split(" (")[0];
+            defender.name = `${cleanName} (قلمرو ${attacker.name.split(" (")[0]})`;
+            attacker.stability = Math.min(100, attacker.stability + 4);
 
             return {
                 success: true,
-                message: `⚔️ پیروزی در نبرد! ${combat.reason} (قدرت حمله ${combat.atkScore} در برابر دفاع ${combat.defScore}) | غنیمت: ${lootMoney}M$`
+                victory: true,
+                message: `🚩 فتح شد! ${attacker.name} کشور ${cleanName} را تسخیر کرد! ${combat.reason} | غنیمت: ${lootMoney}M$ + منابع`
             };
         } else {
-            const lossAtk = Math.min(0.65, 0.35 + (combat.defScore / (combat.atkScore + 1)) * 0.15);
+            const lossAtk = Math.min(0.60, 0.35 + (combat.defScore / (combat.atkScore + 1)) * 0.15);
             const lossDef = Math.min(0.25, (combat.atkScore / combat.defScore) * 0.18);
 
             this.applyCasualties(attacker, lossAtk);
             this.applyCasualties(defender, lossDef);
-            attacker.stability = Math.max(0, attacker.stability - 10);
+            attacker.stability = Math.max(0, attacker.stability - 8);
 
             return {
                 success: true,
-                message: `🛡️ شکست در حمله! ${combat.reason} (حمله ${combat.atkScore} در برابر دفاع ${combat.defScore})`
+                victory: false,
+                message: `🛡️ شکست! حمله ${attacker.name} به ${defender.name.split(" (")[0]} دفع شد. ${combat.reason}`
             };
         }
     }
 
     launchNuclearStrike(attackerId, targetId) {
-        if (attackerId === targetId) return { success: false, message: "هدف نامعتبر است!" };
+        if (attackerId === targetId) return { success: false, message: "هدف نامعتبر!" };
         const attacker = this.countries[attackerId];
         const target = this.countries[targetId];
 
         if (attacker.military.nuclear <= 0) {
-            return { success: false, message: "کلاهک هسته‌ای ندارید! ابتدا رآکتور هسته‌ای بسازید و اورانیوم تولید کنید." };
+            return { success: false, message: "کلاهک هسته‌ای ندارید!" };
         }
 
         attacker.military.nuclear -= 1;
-        target.population = Math.floor(target.population * 0.75);
-        target.stability = Math.max(0, target.stability - 40);
+        target.population = Math.floor(target.population * 0.70);
+        target.stability = Math.max(0, target.stability - 45);
         for (const res in target.production) {
-            target.production[res] = Math.max(1, Math.floor(target.production[res] * 0.5));
+            target.production[res] = Math.max(1, Math.floor(target.production[res] * 0.45));
         }
-        this.applyCasualties(target, 0.60);
+        this.applyCasualties(target, 0.65);
         attacker.stability = Math.max(0, attacker.stability - 10);
 
         return {
             success: true,
-            message: `☢️ انفجار هسته‌ای در ${target.name}! ۶۰٪ ارتش و نیمی از کارخانه‌های دشمن نابود شد.`
+            message: `☢️ حمله هسته‌ای ${attacker.name} به ${target.name.split(" (")[0]}! زیرساخت‌ها و ۶۵٪ ارتش دشمن نابود شد.`
         };
     }
 
-    // بستن یا لغو پیمان اتحاد
     toggleAlliance(playerId, targetId) {
         if (playerId === targetId) return { success: false, message: "نامعتبر!" };
         const player = this.countries[playerId];
@@ -221,17 +222,15 @@ class MilitaryEngine {
         if (player.allies.includes(targetId)) {
             player.allies = player.allies.filter(id => id !== targetId);
             target.allies = target.allies.filter(id => id !== playerId);
-            return { success: true, message: `💔 پیمان اتحاد با ${target.name} لغو شد.` };
+            return { success: true, message: `💔 اتحاد ${player.name} و ${target.name.split(" (")[0]} لغو شد.` };
         } else {
-            // اگر کشور هدف را تحریم کرده باشید ابتدا تحریم برداشته می‌شود
             target.sanctionedBy = target.sanctionedBy.filter(id => id !== playerId);
-            player.allies.push(targetId);
-            target.allies.push(playerId);
-            return { success: true, message: `🤝 پیمان اتحاد نظامی و تجاری با ${target.name} امضا شد!` };
+            if (!player.allies.includes(targetId)) player.allies.push(targetId);
+            if (!target.allies.includes(playerId)) target.allies.push(playerId);
+            return { success: true, message: `🤝 پیمان اتحاد نظامی بین ${player.name} و ${target.name.split(" (")[0]} بسته شد!` };
         }
     }
 
-    // تحریم یا رفع تحریم اقتصادی
     toggleSanction(playerId, targetId) {
         if (playerId === targetId) return { success: false, message: "نامعتبر!" };
         const player = this.countries[playerId];
@@ -239,14 +238,12 @@ class MilitaryEngine {
 
         if (target.sanctionedBy.includes(playerId)) {
             target.sanctionedBy = target.sanctionedBy.filter(id => id !== playerId);
-            return { success: true, message: `🔓 تحریم‌های اقتصادی علیه ${target.name} لغو شد.` };
+            return { success: true, message: `🔓 تحریم‌های ${player.name} علیه ${target.name.split(" (")[0]} برداشته شد.` };
         } else {
-            if (player.allies.includes(targetId)) {
-                return { success: false, message: "نمی‌توانید متحد خود را تحریم کنید!" };
-            }
+            if (player.allies.includes(targetId)) return { success: false, message: "متحد خود را نمی‌توانید تحریم کنید!" };
             target.sanctionedBy.push(playerId);
             target.stability = Math.max(0, target.stability - 4);
-            return { success: true, message: `🚫 ${target.name} تحت تحریم شدید اقتصادی قرار گرفت! درآمدش کاهش یافت.` };
+            return { success: true, message: `🚫 ${player.name} کشور ${target.name.split(" (")[0]} را تحریم اقتصادی کرد!` };
         }
     }
 

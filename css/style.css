@@ -1,59 +1,59 @@
 * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, sans-serif; }
-body { background: #0b0f17; color: #e2e8f0; direction: rtl; overflow: hidden; height: 100vh; width: 100vw; }
+body { background: #0b0f17; color: #e2e8f0; direction: rtl; overflow: hidden; height: 100dvh; width: 100vw; }
 
-.modal-overlay { position: fixed; inset: 0; background: rgba(6, 10, 18, 0.94); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px; }
-.modal-box { background: #141c2b; border: 1px solid #2d3b55; border-radius: 12px; padding: 20px; max-width: 500px; width: 100%; text-align: center; }
-.modal-box h1 { font-size: 1.25rem; color: #38bdf8; margin-bottom: 8px; }
-.modal-box p { font-size: 0.82rem; color: #94a3b8; margin-bottom: 14px; }
+.modal-overlay { position: fixed; inset: 0; background: rgba(6, 10, 18, 0.95); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 12px; }
+.modal-box { background: #141c2b; border: 1px solid #2d3b55; border-radius: 12px; padding: 16px; max-width: 500px; width: 100%; text-align: center; }
+.modal-box h1 { font-size: 1.15rem; color: #38bdf8; margin-bottom: 6px; }
+.modal-box p { font-size: 0.78rem; color: #94a3b8; margin-bottom: 12px; }
 .country-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .country-choice-btn { display: flex; align-items: center; gap: 8px; background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 8px; cursor: pointer; text-align: right; }
 .country-choice-btn:hover { border-color: #38bdf8; background: #26354d; }
-.country-choice-btn .flag { font-size: 1.5rem; }
-.country-choice-btn small { display: block; font-size: 0.68rem; color: #94a3b8; }
+.country-choice-btn .flag { font-size: 1.4rem; }
+.country-choice-btn small { display: block; font-size: 0.65rem; color: #94a3b8; }
 
-#game-ui { display: none; flex-direction: column; height: 100vh; width: 100vw; }
+#game-ui { display: none; flex-direction: column; height: 100dvh; width: 100vw; }
 
-.top-bar { background: #111827; border-bottom: 1px solid #1f2937; padding: 6px 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; z-index: 1000; }
-.brand-status { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; font-weight: bold; }
-.resources-strip { display: flex; flex-wrap: wrap; gap: 5px; font-size: 0.72rem; }
-.res-badge { background: #1e293b; border: 1px solid #334155; padding: 3px 6px; border-radius: 5px; }
+/* نوار وضعیت فشرده بالا */
+.top-bar { background: #111827; border-bottom: 1px solid #1f2937; padding: 5px 8px; display: flex; flex-direction: column; gap: 4px; z-index: 1000; }
+.brand-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.76rem; font-weight: bold; }
+.empire-stats { display: flex; gap: 6px; align-items: center; }
+.resources-strip { display: flex; flex-wrap: wrap; gap: 4px; font-size: 0.68rem; }
+.res-badge { background: #1e293b; border: 1px solid #334155; padding: 2px 5px; border-radius: 4px; }
 .res-badge span { color: #38bdf8; font-weight: bold; }
-button.ctrl-btn { background: #2563eb; color: white; border: none; padding: 4px 8px; border-radius: 5px; cursor: pointer; font-size: 0.74rem; }
+button.ctrl-btn { background: #2563eb; color: white; border: none; padding: 3px 7px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; }
 
-.main-stage { position: relative; flex: 1; width: 100%; overflow: hidden; }
+/* بخش نقشه */
+.main-stage { position: relative; flex: 1; width: 100%; min-height: 180px; overflow: hidden; }
 #world-map { width: 100%; height: 100%; background: #090d14; }
 
-.target-card { position: absolute; top: 10px; left: 10px; width: 235px; background: rgba(17, 24, 39, 0.94); border: 1px solid #334155; border-radius: 10px; padding: 10px; z-index: 800; font-size: 0.75rem; }
-.target-card h3 { font-size: 0.9rem; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 5px; margin-bottom: 6px; }
-.target-row { display: flex; justify-content: space-between; margin-bottom: 4px; color: #cbd5e1; }
-.war-btns, .diplo-btns { display: flex; gap: 5px; margin-top: 7px; }
-.war-btns button, .diplo-btns button { flex: 1; color: white; border: none; padding: 6px 4px; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 0.7rem; }
+.target-card { position: absolute; top: 8px; left: 8px; width: 215px; background: rgba(15, 23, 42, 0.94); border: 1px solid #334155; border-radius: 8px; padding: 8px; z-index: 800; font-size: 0.7rem; }
+.target-card h3 { font-size: 0.82rem; color: #38bdf8; border-bottom: 1px solid #334155; padding-bottom: 4px; margin-bottom: 5px; }
+.target-row { display: flex; justify-content: space-between; margin-bottom: 3px; color: #cbd5e1; }
+.war-btns, .diplo-btns { display: flex; gap: 4px; margin-top: 5px; }
+.war-btns button, .diplo-btns button { flex: 1; color: white; border: none; padding: 5px 3px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 0.68rem; }
 .btn-attack { background: #dc2626; }
 .btn-nuke { background: #d97706; }
 .btn-ally { background: #059669; }
 .btn-sanction { background: #7c3aed; }
 
-/* داشبورد تب‌بندی شده پایین صفحه */
-.bottom-wrapper { background: #111827; border-top: 1px solid #1f2937; height: 260px; display: flex; flex-direction: column; z-index: 1000; }
+/* داشبورد پایین صفحه - بدون نیاز به اسکرول برای دیدن همه گزینه‌ها */
+.bottom-wrapper { background: #111827; border-top: 1px solid #1f2937; flex-shrink: 0; display: flex; flex-direction: column; z-index: 1000; }
 .tab-nav { display: flex; background: #0f172a; border-bottom: 1px solid #1e293b; }
-.tab-btn { flex: 1; background: transparent; color: #94a3b8; border: none; padding: 8px 4px; font-size: 0.76rem; font-weight: bold; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab-btn { flex: 1; background: transparent; color: #94a3b8; border: none; padding: 7px 2px; font-size: 0.72rem; font-weight: bold; cursor: pointer; border-bottom: 2px solid transparent; }
 .tab-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; background: #1e293b; }
 
-.tab-content { display: none; flex: 1; padding: 8px; overflow-y: auto; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+/* شبکه ۲ ستونه فشرده که کل ۶ آیتم را یک‌جا نشان می‌دهد */
+.tab-content { display: none; padding: 6px; grid-template-columns: repeat(2, 1fr); gap: 5px; max-height: 215px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .tab-content.active { display: grid; }
-#tab-news.active { display: flex; flex-direction: column; }
+#tab-news.active { display: flex; flex-direction: column; height: 195px; }
 
-.action-card { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; font-size: 0.74rem; }
-.action-card small { display: block; color: #94a3b8; font-size: 0.65rem; }
-.mini-btns { display: flex; gap: 4px; }
-.mini-btns button { background: #2563eb; color: #fff; border: none; padding: 4px 7px; border-radius: 4px; cursor: pointer; font-size: 0.7rem; font-weight: bold; }
+.action-card { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 5px 6px; display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 0.7rem; }
+.action-card strong { display: block; font-size: 0.72rem; color: #f8fafc; }
+.action-card small { display: block; color: #94a3b8; font-size: 0.62rem; line-height: 1.2; }
+.mini-btns { display: flex; gap: 3px; flex-shrink: 0; }
+.mini-btns button { background: #2563eb; color: #fff; border: none; padding: 5px 6px; border-radius: 4px; cursor: pointer; font-size: 0.66rem; font-weight: bold; white-space: nowrap; }
 .mini-btns button.buy { background: #059669; }
 .mini-btns button.sell { background: #e11d48; }
 
-.log-item { background: #1e293b; padding: 5px 8px; border-right: 3px solid #38bdf8; border-radius: 4px; font-size: 0.74rem; margin-bottom: 4px; }
-.map-tooltip { background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8; font-size: 0.75rem; }
-
-@media (max-width: 700px) {
-    .tab-content.active { grid-template-columns: 1fr; }
-    .target-card { width: 205px; padding: 8px; }
-}
+.log-item { background: #1e293b; padding: 4px 6px; border-right: 3px solid #38bdf8; border-radius: 4px; font-size: 0.69rem; margin-bottom: 4px; }
+.map-tooltip { background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8; font-size: 0.72rem; }
