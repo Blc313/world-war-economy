@@ -1,4 +1,4 @@
-// js/map.js - مدیریت نقشه تعاملی جهان و انتخاب کشورها
+// js/map.js - نقشه تعاملی جهان با رفع قطعی مشکل سایز و نمایش
 
 class WorldMap {
     constructor(countries, onCountrySelect) {
@@ -10,100 +10,83 @@ class WorldMap {
     }
 
     async init() {
-        // ساخت نقشه پایه با محدودیت اسکرول عمودی تا نقشه تکرار نشود
         this.map = L.map('world-map', {
-            center: [28, 30],
+            center: [28, 45],
             zoom: 2.3,
             minZoom: 2,
             maxZoom: 6,
-            zoomControl: false,
+            zoomControl: true,
             attributionControl: false
         });
 
-        // پس‌زمینه اقیانوس‌ها با تم تاریک نظامی
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png', {
-            subdomains: 'abcd',
-            maxZoom: 19
-        }).addTo(this.map);
-
-        // دریافت مرزهای دقیق کشورهای جهان از منبع معتبر GeoJSON
         try {
-            const response = await fetch('https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json');
+            const response = await fetch('./data/world.json');
+            if (!response.ok) throw new Error("خطا در خواندن فایل نقشه");
             const geoData = await response.json();
+
+            geoData.features.forEach(f => {
+                // پشتیبانی از فرمت‌های مختلف کد کشور در فایل GeoJSON
+                const iso = f.id || (f.properties && (f.properties.ISO_A3 || f.properties['ISO3166-1-Alpha-3']));
+                const name = f.properties && (f.properties.name || f.properties.ADMIN || iso);
+                if (iso && iso !== "-99") {
+                    f.id = iso;
+                    ensureCountryExists(iso, name);
+                    if (!this.countries[iso]) {
+                        this.countries[iso] = JSON.parse(JSON.stringify(COUNTRIES_DATA[iso]));
+                    }
+                }
+            });
 
             this.geoJsonLayer = L.geoJSON(geoData, {
                 style: (feature) => this.getCountryStyle(feature),
                 onEachFeature: (feature, layer) => this.bindCountryEvents(feature, layer)
             }).addTo(this.map);
+
         } catch (error) {
-            console.error("خطا در بارگذاری نقشه:", error);
+            console.error("خطای نقشه:", error);
         }
     }
 
-    // تعیین رنگ هر کشور روی نقشه
     getCountryStyle(feature) {
-        const isoCode = feature.id; // کد 3 حرفی مثل IRN, USA, RUS
+        const isoCode = feature.id;
         const country = this.countries[isoCode];
         const isSelected = (this.selectedCountryId === isoCode);
 
-        if (country) {
-            return {
-                fillColor: country.color,
-                weight: isSelected ? 2.5 : 1,
-                opacity: 1,
-                color: isSelected ? '#ffffff' : '#1e272e',
-                fillOpacity: isSelected ? 0.85 : 0.55
-            };
-        }
-
-        // کشورهای بی‌طرف (که هنوز به لیست قدرت‌ها اضافه نشده‌اند)
         return {
-            fillColor: '#2f3640',
-            weight: 0.7,
-            opacity: 0.8,
-            color: '#1e272e',
-            fillOpacity: 0.4
+            fillColor: country ? country.color : '#334155',
+            weight: isSelected ? 2.5 : 1,
+            opacity: 1,
+            color: isSelected ? '#ffffff' : '#090d14',
+            fillOpacity: isSelected ? 0.95 : 0.75
         };
     }
 
-    // رویدادهای کلیک و هاور روی کشورها
     bindCountryEvents(feature, layer) {
         const isoCode = feature.id;
         const country = this.countries[isoCode];
 
         layer.on({
             mouseover: (e) => {
-                const target = e.target;
-                target.setStyle({
-                    weight: 2,
-                    color: '#00d2d3',
-                    fillOpacity: 0.8
-                });
+                e.target.setStyle({ weight: 2.5, color: '#38bdf8', fillOpacity: 0.9 });
             },
             mouseout: (e) => {
-                if (this.geoJsonLayer) {
-                    this.geoJsonLayer.resetStyle(e.target);
-                }
+                if (this.geoJsonLayer) this.geoJsonLayer.resetStyle(e.target);
             },
             click: () => {
                 if (country) {
                     this.selectedCountryId = isoCode;
                     this.refreshStyles();
                     this.onCountrySelect(isoCode);
-                } else {
-                    // نمایش پیام برای کشورهای بی‌طرف
-                    this.onCountrySelect(null, feature.properties.name);
                 }
             }
         });
 
-        // نمایش نام کشور در Tooltip
-        const label = country ? `${country.flag} ${country.name}` : feature.properties.name;
+        const label = country ? `${country.flag} ${country.name}` : (feature.properties.name || isoCode);
         layer.bindTooltip(label, { sticky: true, className: 'map-tooltip' });
     }
 
-    // به‌روزرسانی رنگ‌های نقشه پس از انتخاب یا تغییر
     refreshStyles() {
+        if (this.map) this.map.invalidateSize();
         if (this.geoJsonLayer) {
             this.geoJsonLayer.setStyle((feature) => this.getCountryStyle(feature));
         }
