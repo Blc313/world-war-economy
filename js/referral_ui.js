@@ -78,3 +78,30 @@ WorldStrategyGame.prototype.openReferralModal = function() {
     `;
     modal.style.display = "flex";
 };
+
+
+function ensureTopInviteButton() {
+    if (document.getElementById("top-invite-btn")) return;
+    const onlineBadge = Array.from(document.querySelectorAll("span, button, div")).find(
+        el => el.children.length === 0 && el.textContent && el.textContent.includes("آنلاین")
+    );
+    const btn = document.createElement("button");
+    btn.id = "top-invite-btn";
+    btn.className = "spd-btn active";
+    btn.innerText = "🎁 دعوت از دوستان";
+    btn.style.cssText = "background:#059669;color:#fff;border:1px solid #34d399;border-radius:6px;font-weight:bold;font-size:0.75rem;padding:4px 9px;margin-right:6px;cursor:pointer;z-index:9999;";
+    btn.onclick = () => window.game && window.game.openReferralModal();
+
+    if (onlineBadge && onlineBadge.parentElement) {
+        onlineBadge.parentElement.insertBefore(btn, onlineBadge.nextSibling);
+    } else {
+        btn.style.position = "fixed";
+        btn.style.top = "44px";
+        btn.style.left = "10px";
+        document.body.appendChild(btn);
+    }
+}
+window.addEventListener("DOMContentLoaded", () => {
+    ensureTopInviteButton();
+    setTimeout(ensureTopInviteButton, 1000);
+});
